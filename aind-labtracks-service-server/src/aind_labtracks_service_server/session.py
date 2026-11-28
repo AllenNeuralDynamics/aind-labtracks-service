@@ -9,7 +9,10 @@ from aind_labtracks_service_server.configs import Settings
 settings = Settings()
 
 engine = create_engine(
-    url=settings.db_connection_str, isolation_level="AUTOCOMMIT"
+    url=settings.db_connection_str,
+    isolation_level="AUTOCOMMIT",
+    pool_pre_ping=True,
+    pool_recycle=1800,
 )
 
 session_local = sessionmaker(

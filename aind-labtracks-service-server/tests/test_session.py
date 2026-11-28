@@ -2,7 +2,7 @@
 
 import pytest
 
-from aind_labtracks_service_server.session import get_session
+from aind_labtracks_service_server.session import engine, get_session
 
 
 class TestSession:
@@ -19,6 +19,12 @@ class TestSession:
             "lb_db?driver=FreeTDS&tds_version=8.0"
         )
         assert expected_bind_url == bind_url
+
+    def test_engine_pool_settings(self):
+        """Tests engine is configured to survive stale connections"""
+
+        assert engine.pool._pre_ping is True
+        assert engine.pool._recycle == 1800
 
 
 if __name__ == "__main__":
