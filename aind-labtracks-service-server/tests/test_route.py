@@ -50,6 +50,11 @@ class TestSubjectRoute:
 
         assert 500 == response.status_code
 
+    def test_422_invalid_subject_id(self, client, get_labtracks_session):
+        """Tests a non-numeric subject id is rejected"""
+        response = client.get("/subject/TestMouse")
+        assert 422 == response.status_code
+
 
 class TestTasksRoute:
     """Test tasks responses."""
@@ -75,6 +80,11 @@ class TestTasksRoute:
             response = client.get("/tasks/1234")
 
         assert 500 == response.status_code
+
+    def test_422_invalid_subject_id(self, client, get_labtracks_session):
+        """Tests a non-numeric subject id is rejected"""
+        response = client.get("/tasks/TestMouse")
+        assert 422 == response.status_code
 
 
 if __name__ == "__main__":
