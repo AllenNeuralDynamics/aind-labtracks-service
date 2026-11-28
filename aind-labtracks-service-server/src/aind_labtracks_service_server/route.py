@@ -43,6 +43,7 @@ def get_health() -> HealthCheck:
 def get_subject(
     subject_id: str = Path(
         ...,
+        pattern=r"^\d+$",
         openapi_examples={
             "default": {
                 "summary": "A sample subject ID",
@@ -97,6 +98,7 @@ def get_subject_by_protocol_number(
 def get_tasks(
     subject_id: str = Path(
         ...,
+        pattern=r"^\d+$",
         openapi_examples={
             "default": {
                 "summary": "A sample subject ID",
