@@ -11,6 +11,11 @@ settings = Settings()
 engine = create_engine(
     url=settings.db_connection_str,
     isolation_level="AUTOCOMMIT",
+    # Open connections in autocommit mode. Otherwise pyodbc turns
+    # autocommit off while connecting, which FreeTDS can fail to do under
+    # concurrent connects ("Could not change transaction status"), only for
+    # SQLAlchemy to turn it back on.
+    connect_args={"autocommit": True},
     pool_pre_ping=True,
     pool_recycle=1800,
 )
