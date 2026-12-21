@@ -2,7 +2,9 @@
 
 from unittest.mock import patch
 
+import pyodbc
 import pytest
+from sqlalchemy.exc import DBAPIError
 
 
 class TestHealthcheckRoute:
@@ -80,6 +82,24 @@ class TestTasksRoute:
             response = client.get("/tasks/1234")
 
         assert 500 == response.status_code
+
+    def test_503_database_error(self, client, get_labtracks_session, caplog):
+        """Tests a database error returns a 503"""
+
+        error = DBAPIError(
+            "SELECT 1",
+            {},
+            pyodbc.Error("HY000", "[HY000] [FreeTDS]Unknown error (0)"),
+        )
+        with patch(
+            "aind_labtracks_service_server.handler.SessionHandler"
+            ".get_task_view",
+            side_effect=error,
+        ):
+            response = client.get("/tasks/1234")
+
+        assert 503 == response.status_code
+        assert "LabTracks database error on /tasks/1234" in caplog.text
 
     def test_422_invalid_subject_id(self, client, get_labtracks_session):
         """Tests a non-numeric subject id is rejected"""
