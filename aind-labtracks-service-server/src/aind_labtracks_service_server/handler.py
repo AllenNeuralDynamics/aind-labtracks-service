@@ -1,7 +1,10 @@
 """Module to retrieve data from LabTracks using session object"""
 
+import logging
+import time
 from typing import List, Union
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
 
@@ -17,6 +20,9 @@ from aind_labtracks_service_server.models import (
     TaskType,
 )
 
+# Seconds to wait before each retry after a lost connection.
+RETRY_DELAYS = (1, 2)
+
 
 class SessionHandler:
     """Handle session object to get data"""
@@ -24,6 +30,25 @@ class SessionHandler:
     def __init__(self, session: Session):
         """Class constructor"""
         self.session = session
+
+    def _exec_all(self, statement) -> list:
+        """
+        Run a statement and return all rows. If the connection is lost,
+        retry on a new connection after each delay in RETRY_DELAYS.
+        """
+        for delay in RETRY_DELAYS:
+            try:
+                return self.session.exec(statement=statement).all()
+            except DBAPIError as e:
+                if not e.connection_invalidated:
+                    raise
+                logging.warning(
+                    f"Retrying LabTracks query in {delay}s on new "
+                    f"connection: {e}"
+                )
+                self.session.rollback()
+                time.sleep(delay)
+        return self.session.exec(statement=statement).all()
 
     def get_subject_view(self, subject_id: Union[str, int]) -> List[Subject]:
         """
@@ -77,7 +102,7 @@ class SessionHandler:
             .outerjoin(gm, m.group_id == gm.id)
             .outerjoin(ap, ac.acuc_link_id == ap.link_index)
         )
-        results = self.session.exec(statement=statement).all()
+        results = self._exec_all(statement)
         subject_models = [Subject.model_validate(r) for r in results]
         return subject_models
 
@@ -135,7 +160,7 @@ class SessionHandler:
             .outerjoin(gm, m.group_id == gm.id)
             .outerjoin(ap, ac.acuc_link_id == ap.link_index)
         )
-        results = self.session.exec(statement=statement).all()
+        results = self._exec_all(statement)
         subject_models = [Subject.model_validate(r) for r in results]
         return subject_models
 
@@ -179,6 +204,6 @@ class SessionHandler:
             .join(tt, ts.task_type_id == tt.id)
             .join(ap, ts.acuc_link_id == ap.link_index)
         )
-        results = self.session.exec(statement=statement).all()
+        results = self._exec_all(statement)
         task_models = [Task.model_validate(r) for r in results]
         return task_models
