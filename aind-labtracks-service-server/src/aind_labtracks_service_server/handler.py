@@ -20,8 +20,9 @@ from aind_labtracks_service_server.models import (
     TaskType,
 )
 
-# Seconds to wait before each retry after a lost connection.
-RETRY_DELAYS = (1, 2)
+# Seconds to wait before each retry after a lost connection. The 7 s total
+# covers a database restarting after being idle.
+RETRY_DELAYS = (1, 2, 4)
 
 
 class SessionHandler:

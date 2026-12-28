@@ -86,8 +86,8 @@ class TestExecRetry:
         session.exec.side_effect = _lost_connection_error()
         with pytest.raises(DBAPIError):
             SessionHandler(session)._exec_all("stmt")
-        assert session.exec.call_count == 3
-        assert [c.args[0] for c in mock_sleep.call_args_list] == [1, 2]
+        assert session.exec.call_count == 4
+        assert [c.args[0] for c in mock_sleep.call_args_list] == [1, 2, 4]
 
 
 if __name__ == "__main__":
